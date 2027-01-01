@@ -161,6 +161,8 @@
 <script data-bean-store>(function(){if(typeof location!=='undefined'&&location&&location.protocol==='about:'&&typeof document!=='undefined'&&document.addEventListener){document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="#"]');if(!a||a.target==='_blank')return;e.preventDefault();try{location.hash=a.getAttribute('href')}catch(x){}},true)}if(typeof window==='undefined')return;try{window.localStorage.getItem('x');return}catch(e){}var d=Object.assign({},window.__BEAN_SAVED||{});function post(){try{parent.postMessage({type:'bean-store',data:d},'*')}catch(e){}}var ls={getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);post()},removeItem:function(k){delete d[k];post()},clear:function(){d={};post()},key:function(i){return Object.keys(d)[i]||null}};Object.defineProperty(ls,'length',{get:function(){return Object.keys(d).length}});try{Object.defineProperty(window,'localStorage',{value:ls,configurable:true})}catch(e){}})();</script>
 <script>
 var TIMES=['09:00','09:20','09:40','10:00','10:20','10:40','11:00','11:20','13:00','13:20','13:40','14:00'];
+var SAMPLE_BOOK=[['09:00','Pip Marlow',1],['09:40','Mr. Biscuit',2],['10:20','Dot Fenwick',3],['13:00','Olly Quince',1]];
+var SAMPLE_REQ=[['Nan Turnip','Pretend Carrot Syrup',4,'Usual dose'],['Pip Marlow','Imaginary Honey Drops',2,''],['Mr. Biscuit','Toy Catnip Tonic',6,'Runs out Friday']];
 var app=Kit.web({
   name:'Toy Clinic', logo:'🩺', layout:'tabs', footer:'Pretend patients only. No real records.',
   theme:{look:'candy',accent:'#e0703a',font:'rounded'},
@@ -194,7 +196,32 @@ var app=Kit.web({
           ctx.ui.stat('Free',TIMES.length-n,'slots left'),
           ctx.ui.stat('Patients',d.patients.length,'on the roster')
         ],3),
-        ctx.ui.progress(n,TIMES.length)
+        ctx.ui.progress(n,TIMES.length),
+        ctx.ui.section('Try it out','Fill in a pretend day and a few requests so you can see it working.',[
+          ctx.ui.button('Load sample bookings',{main:true,onClick:function(){
+            var b=0,r=0;
+            ctx.set(function(dd){
+              if(!dd.requests)dd.requests=[];
+              SAMPLE_BOOK.forEach(function(s){
+                var p=dd.patients.find(function(x){return x.name==s[1]});
+                if(!p||dd.slots[s[0]])return;
+                var has=Object.keys(dd.slots).some(function(k){return dd.slots[k]==p.id});
+                if(has)return;
+                dd.slots[s[0]]=p.id;dd.handled[s[0]]=s[2];b++;
+              });
+              SAMPLE_REQ.forEach(function(q){
+                var dup=dd.requests.some(function(x){return x.patient==q[0]&&x.medicine==q[1]});
+                if(dup)return;
+                dd.requests.push({id:dd.nextReqId++,patient:q[0],medicine:q[1],weeks:q[2],note:q[3],status:'pending'});r++;
+              });
+            });
+            ctx.toast(b+' booked, '+r+' requests added');
+          }}),
+          ctx.ui.button('Clear all bookings and requests',{danger:true,onClick:function(){
+            ctx.set(function(dd){dd.slots={};dd.handled={};dd.requests=[]});
+            ctx.toast('Cleared');
+          }})
+        ])
       ];
     }},
     {id:'schedule',title:'Schedule',icon:'📅',view:function(ctx){
