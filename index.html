@@ -172,8 +172,15 @@ var app=Kit.web({
       {id:4,name:'Olly Quince',note:'pretend'},
       {id:5,name:'Nan Turnip',note:'pretend'}
     ],
+    staff:[
+      {id:1,name:'Nurse Cherry',role:'Nurse'},
+      {id:2,name:'Dr. Mallow',role:'Doctor'},
+      {id:3,name:'Sprout',role:'Receptionist'}
+    ],
+    handled:{},
     slots:{},
-    nextId:6
+    nextId:6,
+    nextStaffId:4
   },
   pages:[
     {id:'home',title:'Desk',icon:'🏠',view:function(ctx){
@@ -191,28 +198,33 @@ var app=Kit.web({
     {id:'schedule',title:'Schedule',icon:'📅',view:function(ctx){
       var d=ctx.data,st=ctx.state,h=ctx.h;
       function nameOf(id){var p=d.patients.find(function(x){return x.id==id});return p?p.name:'?'}
+      function staffOf(id){var s=d.staff.find(function(x){return x.id==id});return s?s.name:''}
+      if(!st.staffPick)st.staffPick=d.staff.length?d.staff[0].id:'';
       var opts=d.patients.map(function(p){return h('option',{value:p.id,selected:st.pick==p.id},p.name)});
       var sel=h('select',{onchange:function(e){st.pick=e.target.value;ctx.set(function(){})}},h('option',{value:''},'Choose a patient…'),opts);
-      var msg=st.moving?('Moving '+nameOf(d.slots[st.moving])+': tap a free slot'):(st.pick?'Tap a free slot to book '+nameOf(st.pick):'Pick a patient, then tap a free slot');
+      var sopts=d.staff.map(function(s){return h('option',{value:s.id,selected:st.staffPick==s.id},s.name)});
+      var ssel=h('select',{onchange:function(e){st.staffPick=e.target.value;ctx.set(function(){})}},sopts);
+      var msg=st.moving?('Moving '+nameOf(d.slots[st.moving])+': tap a free slot'):(st.pick?'Tap a free slot to book '+nameOf(st.pick):'Pick a patient and who handles them, then tap a free slot');
       var cells=TIMES.map(function(t){
         var pid=d.slots[t];
         if(pid){
-          return ctx.ui.card({title:t,text:nameOf(pid),badge:'booked',onClick:function(){
+          var by=staffOf(d.handled[t]);
+          return ctx.ui.card({title:t,text:nameOf(pid)+(by?' · '+by:''),badge:'booked',onClick:function(){
             ctx.ui.modal(nameOf(pid)+' at '+t,function(close){return [
               ctx.ui.button('Move',{main:true,onClick:function(){st.moving=t;close();ctx.set(function(){})}}),
-              ctx.ui.button('Cancel booking',{danger:true,onClick:function(){close();ctx.set(function(dd){delete dd.slots[t]})}})
+              ctx.ui.button('Cancel booking',{danger:true,onClick:function(){close();ctx.set(function(dd){delete dd.slots[t];delete dd.handled[t]})}})
             ]});
           }});
         }
         return ctx.ui.card({title:t,text:'free',onClick:function(){
-          if(st.moving){var from=st.moving;st.moving=null;ctx.set(function(dd){dd.slots[t]=dd.slots[from];delete dd.slots[from]});ctx.toast('Moved to '+t);return}
+          if(st.moving){var from=st.moving;st.moving=null;ctx.set(function(dd){dd.slots[t]=dd.slots[from];dd.handled[t]=dd.handled[from];delete dd.slots[from];delete dd.handled[from]});ctx.toast('Moved to '+t);return}
           if(!st.pick){ctx.toast('Pick a patient first');return}
           var already=Object.keys(d.slots).find(function(k){return d.slots[k]==st.pick});
           if(already){ctx.toast('Already booked at '+already+'. Tap it to move.');return}
-          var who=st.pick;ctx.set(function(dd){dd.slots[t]=Number(who)});ctx.toast('Booked '+t);
+          var who=st.pick,sid=Number(st.staffPick);ctx.set(function(dd){dd.slots[t]=Number(who);dd.handled[t]=sid});ctx.toast('Booked '+t);
         }});
       });
-      var parts=[ctx.ui.section('Today',msg,[sel]),ctx.ui.grid(cells,3)];
+      var parts=[ctx.ui.section('Today',msg,[sel,h('div',{},'Handled by:'),ssel]),ctx.ui.grid(cells,3)];
       if(st.moving)parts.push(ctx.ui.button('Stop moving',{onClick:function(){st.moving=null;ctx.set(function(){})}}));
       return parts;
     }},
@@ -227,6 +239,20 @@ var app=Kit.web({
           fields:[{name:'name',label:'Name',type:'text',required:true,placeholder:'Made-up name'}],
           submit:'Add',
           onSubmit:function(v){ctx.set(function(dd){dd.patients.push({id:dd.nextId++,name:v.name,note:'pretend'})})}
+        })])
+      ];
+    }},
+    {id:'staff',title:'Staff',icon:'🧑‍⚕️',view:function(ctx){
+      var d=ctx.data;
+      return [
+        ctx.ui.section('Staff list','Who handled what.',[ctx.ui.list(d.staff,function(s){
+          var n=Object.keys(d.handled).filter(function(k){return d.handled[k]==s.id&&d.slots[k]}).length;
+          return {title:s.name,text:s.role+' · handling '+n+' booking'+(n==1?'':'s'),picture:'🩺'};
+        },{empty:'No staff yet'})]),
+        ctx.ui.section('Add staff',null,[ctx.ui.form({
+          fields:[{name:'name',label:'Name',type:'text',required:true,placeholder:'Made-up name'},{name:'role',label:'Role',type:'text',placeholder:'Nurse, doctor…'}],
+          submit:'Add staff',
+          onSubmit:function(v){ctx.set(function(dd){dd.staff.push({id:dd.nextStaffId++,name:v.name,role:v.role||'Staff'})})}
         })])
       ];
     }}
