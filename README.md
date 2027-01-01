@@ -40,6 +40,7 @@ A pretend front desk for Cherry's clinic where you book fake patients into slots
 - [ ] Filters, search and more days
 
 ## Versions
+- **v3** Added a Repeat tab with a prescription request form (name, medicine, weeks, note for staff) that saves requests and lists them below.
 - **v2** Added a saved staff list and a Staff tab (add staff, see how many bookings each handles). The schedule has a "Handled by" picker, and each booked slot shows the
 - **v1** Built the first Toy Clinic Appointments: home, schedule with book/move/cancel, patients roster with add, all saved. milestone 1 done
 
