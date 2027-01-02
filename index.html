@@ -276,7 +276,7 @@ var app=Kit.web({
       ];
     }},
     {id:'repeat',title:'Repeat',icon:'💊',view:function(ctx){
-      var d=ctx.data;
+      var d=ctx.data,st=ctx.state;
       var all=(d.requests||[]).slice().reverse();
       var waiting=all.filter(function(r){return r.status=='pending'});
       var decided=all.filter(function(r){return r.status!='pending'});
@@ -287,7 +287,13 @@ var app=Kit.web({
         });
         ctx.toast(status=='approved'?'Approved':'Declined');
       }
-      return [
+      var parts=[];
+      var last=st.justSent&&(d.requests||[]).find(function(x){return x.id==st.justSent});
+      if(last){
+        var cnt=d.requests.filter(function(x){return x.patient==last.patient}).length;
+        parts.push(ctx.ui.card({title:'Just sent: '+last.patient,text:last.medicine+' · '+last.weeks+' week'+(last.weeks==1?'':'s')+(last.note?' · '+last.note:'')+' · '+cnt+' request'+(cnt==1?'':'s')+' for this patient',badge:last.status}));
+      }
+      parts.push(
         ctx.ui.section('Waiting for Cherry',waiting.length+' waiting',[ctx.ui.list(waiting,function(r){
           return {title:r.patient+' · '+r.medicine,text:r.weeks+' week'+(r.weeks==1?'':'s')+(r.note?' · '+r.note:''),picture:'💊',
             end:ctx.h('span',{},
@@ -305,6 +311,8 @@ var app=Kit.web({
           submit:'Send request',
           onSubmit:function(v){
             var w=Math.max(1,Math.min(52,Number(v.weeks)||1));
+            var newId=d.nextReqId;
+            st.justSent=newId;
             ctx.set(function(dd){
               if(!dd.requests)dd.requests=[];
               dd.requests.push({id:dd.nextReqId++,patient:v.patient||dd.patients[0].name,medicine:v.medicine,weeks:w,note:v.note||'',status:'pending'});
@@ -315,7 +323,8 @@ var app=Kit.web({
         ctx.ui.section('Decided log',decided.length+' decided',[ctx.ui.list(decided,function(r){
           return {title:(r.status=='approved'?'✅ ':'❌ ')+r.patient+' · '+r.medicine,text:r.status+' · '+r.weeks+' week'+(r.weeks==1?'':'s'),picture:'💊'};
         },{empty:'Nothing decided yet'})])
-      ];
+      );
+      return parts;
     }},
     {id:'staff',title:'Staff',icon:'🧑‍⚕️',view:function(ctx){
       var d=ctx.data;
