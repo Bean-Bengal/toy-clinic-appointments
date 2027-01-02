@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Toy Clinic Appointments</title>
+<style>body{padding-bottom:110px !important}main,#app,.app{padding-bottom:110px}</style>
 <script data-kit-in="web">
 /* Bean's web kit (14 Nov): a whole site or app, not a page. Several screens with their own
    addresses and a menu (along the top, down the side, or tabs along the bottom like a phone app),
@@ -160,7 +161,7 @@
 </head><body>
 <script data-bean-store>(function(){if(typeof location!=='undefined'&&location&&location.protocol==='about:'&&typeof document!=='undefined'&&document.addEventListener){document.addEventListener('click',function(e){var a=e.target&&e.target.closest&&e.target.closest('a[href^="#"]');if(!a||a.target==='_blank')return;e.preventDefault();try{location.hash=a.getAttribute('href')}catch(x){}},true)}if(typeof window==='undefined')return;try{window.localStorage.getItem('x');return}catch(e){}var d=Object.assign({},window.__BEAN_SAVED||{});function post(){try{parent.postMessage({type:'bean-store',data:d},'*')}catch(e){}}var ls={getItem:function(k){return Object.prototype.hasOwnProperty.call(d,k)?d[k]:null},setItem:function(k,v){d[k]=String(v);post()},removeItem:function(k){delete d[k];post()},clear:function(){d={};post()},key:function(i){return Object.keys(d)[i]||null}};Object.defineProperty(ls,'length',{get:function(){return Object.keys(d).length}});try{Object.defineProperty(window,'localStorage',{value:ls,configurable:true})}catch(e){}})();</script>
 <script>
-var TIMES=['09:00','09:20','09:40','10:00','10:20','10:40','11:00','11:20','13:00','13:20','13:40','14:00'];
+var TIMES=['09:00','09:20','09:40','10:00','10:20','10:40','11:00','11:20','11:40','12:00','13:00','13:20','13:40','14:00'];
 var SAMPLE_BOOK=[['09:00','Pip Marlow',1],['09:40','Mr. Biscuit',2],['10:20','Dot Fenwick',3],['13:00','Olly Quince',1]];
 var SAMPLE_REQ=[['Nan Turnip','Pretend Carrot Syrup',4,'Usual dose'],['Pip Marlow','Imaginary Honey Drops',2,''],['Mr. Biscuit','Toy Catnip Tonic',6,'Runs out Friday']];
 var app=Kit.web({
@@ -257,6 +258,7 @@ var app=Kit.web({
       });
       var parts=[ctx.ui.section('Today',msg,[sel,h('div',{},'Handled by:'),ssel]),ctx.ui.grid(cells,3)];
       if(st.moving)parts.push(ctx.ui.button('Stop moving',{onClick:function(){st.moving=null;ctx.set(function(){})}}));
+      parts.push(h('div',{style:{height:'90px'}}));
       return parts;
     }},
     {id:'patients',title:'Patients',icon:'🐾',view:function(ctx){
