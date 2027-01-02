@@ -276,17 +276,22 @@ var app=Kit.web({
       ];
     }},
     {id:'repeat',title:'Repeat',icon:'💊',view:function(ctx){
-      var d=ctx.data,st=ctx.state;
+      var d=ctx.data,st=ctx.state,h=ctx.h;
       var all=(d.requests||[]).slice().reverse();
       var waiting=all.filter(function(r){return r.status=='pending'});
       var decided=all.filter(function(r){return r.status!='pending'});
+      if(!st.decider)st.decider=d.staff.length?d.staff[0].id:'';
+      function staffName(id){var s=d.staff.find(function(x){return x.id==id});return s?s.name:'someone'}
       function decide(id,status){
+        var who=Number(st.decider)||null;
         ctx.set(function(dd){
           var r=dd.requests.find(function(x){return x.id==id});
-          if(r)r.status=status;
+          if(r){r.status=status;r.by=who}
         });
-        ctx.toast(status=='approved'?'Approved':'Declined');
+        ctx.toast((status=='approved'?'Approved':'Declined')+' by '+staffName(who));
       }
+      var dsel=h('select',{onchange:function(e){st.decider=e.target.value;ctx.set(function(){})}},
+        d.staff.map(function(s){return h('option',{value:s.id,selected:st.decider==s.id},s.name)}));
       var parts=[];
       var last=st.justSent&&(d.requests||[]).find(function(x){return x.id==st.justSent});
       if(last){
@@ -294,7 +299,7 @@ var app=Kit.web({
         parts.push(ctx.ui.card({title:'Just sent: '+last.patient,text:last.medicine+' · '+last.weeks+' week'+(last.weeks==1?'':'s')+(last.note?' · '+last.note:'')+' · '+cnt+' request'+(cnt==1?'':'s')+' for this patient',badge:last.status}));
       }
       parts.push(
-        ctx.ui.section('Waiting for Cherry',waiting.length+' waiting',[ctx.ui.list(waiting,function(r){
+        ctx.ui.section('Waiting for Cherry',waiting.length+' waiting',[h('div',{},'Decided by:'),dsel,ctx.ui.list(waiting,function(r){
           return {title:r.patient+' · '+r.medicine,text:r.weeks+' week'+(r.weeks==1?'':'s')+(r.note?' · '+r.note:''),picture:'💊',
             end:ctx.h('span',{},
               ctx.ui.button('Approve',{small:true,main:true,onClick:function(){decide(r.id,'approved')}}),
@@ -321,7 +326,7 @@ var app=Kit.web({
           }
         })]),
         ctx.ui.section('Decided log',decided.length+' decided',[ctx.ui.list(decided,function(r){
-          return {title:(r.status=='approved'?'✅ ':'❌ ')+r.patient+' · '+r.medicine,text:r.status+' · '+r.weeks+' week'+(r.weeks==1?'':'s'),picture:'💊'};
+          return {title:(r.status=='approved'?'✅ ':'❌ ')+r.patient+' · '+r.medicine,text:r.status+(r.by?' by '+staffName(r.by):'')+' · '+r.weeks+' week'+(r.weeks==1?'':'s'),picture:'💊'};
         },{empty:'Nothing decided yet'})])
       );
       return parts;
@@ -331,7 +336,8 @@ var app=Kit.web({
       return [
         ctx.ui.section('Staff list','Who handled what.',[ctx.ui.list(d.staff,function(s){
           var n=Object.keys(d.handled).filter(function(k){return d.handled[k]==s.id&&d.slots[k]}).length;
-          return {title:s.name,text:s.role+' · handling '+n+' booking'+(n==1?'':'s'),picture:'🩺'};
+          var q=(d.requests||[]).filter(function(r){return r.by==s.id}).length;
+          return {title:s.name,text:s.role+' · handling '+n+' booking'+(n==1?'':'s')+' · decided '+q+' request'+(q==1?'':'s'),picture:'🩺'};
         },{empty:'No staff yet'})]),
         ctx.ui.section('Add staff',null,[ctx.ui.form({
           fields:[{name:'name',label:'Name',type:'text',required:true,placeholder:'Made-up name'},{name:'role',label:'Role',type:'text',placeholder:'Nurse, doctor…'}],
