@@ -40,6 +40,7 @@ A pretend front desk for Cherry's clinic where you book fake patients into slots
 - [ ] Filters, search and more days
 
 ## Versions
+- **v8** Repeat tab: decisions now record who handled them (a "Decided by" picker and stamp in the log), staff list counts requests handled, and the request form resets 
 - **v7** Read it through. The repeat-prescription form already saves a request and shows it back, so I made the request show on screen as a "Just sent" card with a count
 - **v6** Found the lunch gap: TIMES jumped from 11:20 to 13:00. I added 11:40 and 12:00, so there are now 14 slots. I also added bottom padding so the last cards scroll 
 - **v5** Repeat tab: each pending request now has Approve and Decline buttons, a waiting count, and a "Waiting" list apart from a "Decided" log showing who decided; Desk
