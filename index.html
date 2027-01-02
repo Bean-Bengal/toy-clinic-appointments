@@ -189,13 +189,15 @@ var app=Kit.web({
   pages:[
     {id:'home',title:'Desk',icon:'🏠',view:function(ctx){
       var d=ctx.data,n=Object.keys(d.slots).length;
+      var wait=(d.requests||[]).filter(function(r){return r.status=='pending'}).length;
       return [
         ctx.ui.hero({kicker:'Cherry\'s clinic (toy)',title:'Front desk',text:'Fill the day with pretend patients. Nothing here is real.',button:'Open schedule',to:'schedule'}),
         ctx.ui.grid([
           ctx.ui.stat('Booked',n,'of '+TIMES.length+' slots'),
           ctx.ui.stat('Free',TIMES.length-n,'slots left'),
-          ctx.ui.stat('Patients',d.patients.length,'on the roster')
-        ],3),
+          ctx.ui.stat('Patients',d.patients.length,'on the roster'),
+          ctx.ui.stat('Waiting',wait,'requests to decide')
+        ],2),
         ctx.ui.progress(n,TIMES.length),
         ctx.ui.section('Try it out','Fill in a pretend day and a few requests so you can see it working.',[
           ctx.ui.button('Load sample bookings',{main:true,onClick:function(){
@@ -273,8 +275,23 @@ var app=Kit.web({
     }},
     {id:'repeat',title:'Repeat',icon:'💊',view:function(ctx){
       var d=ctx.data;
-      var reqs=(d.requests||[]).slice().reverse();
+      var all=(d.requests||[]).slice().reverse();
+      var waiting=all.filter(function(r){return r.status=='pending'});
+      var decided=all.filter(function(r){return r.status!='pending'});
+      function decide(id,status){
+        ctx.set(function(dd){
+          var r=dd.requests.find(function(x){return x.id==id});
+          if(r)r.status=status;
+        });
+        ctx.toast(status=='approved'?'Approved':'Declined');
+      }
       return [
+        ctx.ui.section('Waiting for Cherry',waiting.length+' waiting',[ctx.ui.list(waiting,function(r){
+          return {title:r.patient+' · '+r.medicine,text:r.weeks+' week'+(r.weeks==1?'':'s')+(r.note?' · '+r.note:''),picture:'💊',
+            end:ctx.h('span',{},
+              ctx.ui.button('Approve',{small:true,main:true,onClick:function(){decide(r.id,'approved')}}),
+              ctx.ui.button('Decline',{small:true,danger:true,onClick:function(){decide(r.id,'declined')}}))};
+        },{empty:'Nothing waiting'})]),
         ctx.ui.section('Repeat prescription request','A toy patient asks for a repeat of their usual medicine.',[ctx.ui.form({
           fields:[
             {name:'patient',label:'Patient name',type:'select',required:true,options:d.patients.map(function(p){return p.name})},
@@ -293,9 +310,9 @@ var app=Kit.web({
             ctx.toast('Request sent');
           }
         })]),
-        ctx.ui.section('Sent requests',reqs.length+' so far',[ctx.ui.list(reqs,function(r){
-          return {title:r.patient+' · '+r.medicine,text:r.weeks+' week'+(r.weeks==1?'':'s')+' · '+r.status+(r.note?' · '+r.note:''),picture:'💊'};
-        },{empty:'No requests yet'})])
+        ctx.ui.section('Decided log',decided.length+' decided',[ctx.ui.list(decided,function(r){
+          return {title:(r.status=='approved'?'✅ ':'❌ ')+r.patient+' · '+r.medicine,text:r.status+' · '+r.weeks+' week'+(r.weeks==1?'':'s'),picture:'💊'};
+        },{empty:'Nothing decided yet'})])
       ];
     }},
     {id:'staff',title:'Staff',icon:'🧑‍⚕️',view:function(ctx){
