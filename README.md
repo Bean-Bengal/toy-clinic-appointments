@@ -40,6 +40,7 @@ A pretend front desk for Cherry's clinic where you book fake patients into slots
 - [ ] Filters, search and more days
 
 ## Versions
+- **v5** Repeat tab: each pending request now has Approve and Decline buttons, a waiting count, and a "Waiting" list apart from a "Decided" log showing who decided; Desk
 - **v4** Added a Desk section with "Load sample bookings" (books 4 pretend patients into slots with different handlers, adds 3 sample repeat requests, skips anything alr
 - **v3** Added a Repeat tab with a prescription request form (name, medicine, weeks, note for staff) that saves requests and lists them below.
 - **v2** Added a saved staff list and a Staff tab (add staff, see how many bookings each handles). The schedule has a "Handled by" picker, and each booked slot shows the
